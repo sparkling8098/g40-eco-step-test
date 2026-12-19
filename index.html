@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QR 페이백 시연</title>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#1c2433;--sub:#5b6577;--line:#c9d6ea;--blue:#2a73e8;--blue-soft:#e6efff;--orb:#a9c8f5;--err:#c43b3b;--ok:#1f9d63;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151f;--card:#18202e;--ink:#eef2fa;--sub:#9aa6bb;--line:#33425c;--blue:#4b8df5;--blue-soft:#1d2b45;--orb:#2f4f86;--err:#ff8d8d;--ok:#4fd495}}
+:root[data-theme="dark"]{--bg:#10151f;--card:#18202e;--ink:#eef2fa;--sub:#9aa6bb;--line:#33425c;--blue:#4b8df5;--blue-soft:#1d2b45;--orb:#2f4f86;--err:#ff8d8d;--ok:#4fd495}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;display:flex;justify-content:center}
+.screen{display:none;width:100%;max-width:440px;min-height:100%;flex-direction:column;padding:20px 20px 24px;position:relative;overflow:hidden}
+.screen.on{display:flex;animation:enter .45s cubic-bezier(.22,.8,.3,1) both}
+.screen.out{animation:leave .22s ease-in both}
+@keyframes enter{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes leave{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-28px)}}
+@keyframes pop{from{opacity:0;transform:scale(.88) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes scan{0%{top:6%}50%{top:90%}100%{top:6%}}
+.orb{position:absolute;border-radius:50%;background:var(--orb);opacity:.55;pointer-events:none}
+.arc{position:absolute;border:2px solid var(--line);border-radius:50%;pointer-events:none;opacity:.7}
+header{text-align:center;padding:14px 0 10px;position:relative;z-index:1}
+header b{display:block;font-size:20px}
+header span{color:var(--sub);font-size:15px}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}
+h1{font-size:26px;text-align:center;margin:0 0 10px}
+.mid p{text-align:center;color:var(--sub);margin:0 0 22px;font-size:16px}
+.field{display:flex;align-items:center;gap:8px;background:var(--blue-soft);border:1.5px solid var(--blue);border-radius:16px;padding:0 16px}
+.field input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:18px;height:56px;outline:none}
+.field input::placeholder{color:var(--sub)}
+.field:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 30%,transparent)}
+.err{color:var(--err);font-size:14px;min-height:20px;margin:8px 4px 0}
+button,.btn{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border:0;border-radius:16px;background:var(--blue);color:#fff;font:inherit;font-size:18px;font-weight:700;cursor:pointer;margin-top:12px}
+button:active,.btn:active{transform:scale(.98)}
+button:focus-visible,.btn:focus-visible,.type:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button[disabled]{opacity:.4;cursor:default}
+.ghost{background:transparent;color:var(--sub);font-size:14px;font-weight:500;height:40px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.type{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 8px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;color:var(--ink);font:inherit;font-size:17px;font-weight:600;height:auto;margin:0;width:auto}
+.type span{font-size:32px;line-height:1}
+.type:active{border-color:var(--blue);background:var(--blue-soft)}
+.shot{position:relative;aspect-ratio:4/3;border:2px dashed var(--blue);background:var(--blue-soft);border-radius:20px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--sub);font-size:16px}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot.has{border-style:solid}
+.scanline{position:absolute;left:0;right:0;height:3px;background:var(--blue);box-shadow:0 0 14px 4px var(--blue);animation:scan 1.6s ease-in-out infinite}
+.ring{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin .9s linear infinite;margin:0 auto 18px}
+.res{text-align:center;font-size:22px;font-weight:700;color:var(--ok);animation:pop .5s ease-out both}
+.done{justify-content:space-between}
+.done .mid{align-items:center}
+.done h2{font-size:26px;line-height:1.7;text-align:center;margin:0}
+.done .sub{color:var(--sub);font-size:14px;margin-top:14px;text-align:center}
+.done.on h2{animation:pop .7s .15s cubic-bezier(.2,1.1,.3,1) both}
+.done.on .sub{animation:pop .6s .45s ease-out both}
+.done.on .orb{animation:drift 3.5s ease-in-out infinite}
+.note{text-align:center;color:var(--sub);font-size:12px;margin:10px 0 0}
+@media (prefers-reduced-motion:reduce){.screen.on,.screen.out,.done.on h2,.done.on .sub,.done.on .orb,.scanline,.res{animation:none}.ring{animation-duration:2.4s}}
+</style>
+</head>
+<body>
+
+<main class="screen on" id="s-type">
+  <i class="orb" style="width:14px;height:14px;top:20%;right:14%"></i>
+  <i class="arc" style="width:260px;height:260px;bottom:-130px;right:-60px"></i>
+  <header><b class="pname">제품명</b><span class="pcode">QR 번호</span></header>
+  <div class="mid">
+    <h1>쓰레기 종류 선택</h1>
+    <p>버리려는 쓰레기의 종류를 골라 주세요.</p>
+    <div class="grid">
+      <button class="type" data-t="플라스틱"><span>🧴</span>플라스틱</button>
+      <button class="type" data-t="캔"><span>🥫</span>캔</button>
+      <button class="type" data-t="유리병"><span>🍾</span>유리병</button>
+      <button class="type" data-t="종이"><span>📦</span>종이</button>
+      <button class="type" data-t="비닐"><span>🛍️</span>비닐</button>
+      <button class="type" data-t="기타"><span>🗑️</span>기타</button>
+    </div>
+  </div>
+</main>
+
+<main class="screen" id="s-photo">
+  <i class="orb" style="width:10px;height:10px;top:24%;left:12%"></i>
+  <header><b>사진 촬영</b><span class="ptype"></span></header>
+  <div class="mid">
+    <p>쓰레기가 잘 보이도록 사진을 찍어 주세요.</p>
+    <div class="shot" id="shot"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>아래 버튼으로 촬영</div>
+    <label class="btn" for="cam">사진 찍기</label>
+    <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+    <button id="photo-next" disabled>다음</button>
+  </div>
+</main>
+
+<main class="screen" id="s-ai">
+  <i class="arc" style="width:300px;height:300px;top:12%;left:50%;margin-left:-150px"></i>
+  <div class="mid">
+    <div class="shot has" id="aishot" style="display:none"><img id="aiimg" alt="촬영한 사진"><i class="scanline" id="scan"></i></div>
+    <div style="height:22px"></div>
+    <div class="ring" id="ring"></div>
+    <h1 id="aitext" style="font-size:22px;margin:0">AI가 분석하고 있어요</h1>
+    <div class="res" id="aires" style="display:none"></div>
+    <p class="note">AI 판별은 시연용 연출입니다.</p>
+  </div>
+</main>
+
+<main class="screen" id="s-acct">
+  <i class="orb" style="width:14px;height:14px;top:22%;right:16%"></i>
+  <i class="orb" style="width:8px;height:8px;top:30%;left:12%"></i>
+  <i class="arc" style="width:260px;height:260px;bottom:-130px;right:-60px"></i>
+  <header><b class="pname">제품명</b><span class="pcode">QR 번호</span></header>
+  <div class="mid">
+    <h1>계좌번호 입력</h1>
+    <p>아래에 계좌번호를 입력해 주세요.</p>
+    <label class="field">
+      <input id="acct" inputmode="numeric" autocomplete="off" placeholder="(예: 1234567890)" aria-label="계좌번호">
+      <svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true"><rect width="34" height="24" rx="4" fill="#5b7fc7"/><rect y="6" width="34" height="5" fill="#2e4a8a"/><rect x="4" y="16" width="10" height="3" rx="1.5" fill="#c9d6ea"/></svg>
+    </label>
+    <div class="err" id="err" role="alert"></div>
+    <button id="ok1">확인</button>
+    <p class="note">시연용 화면입니다. 실제 지급은 이루어지지 않습니다.</p>
+  </div>
+</main>
+
+<main class="screen done" id="s-done">
+  <i class="orb" style="width:16px;height:16px;top:26%;right:14%"></i>
+  <i class="orb" style="width:10px;height:10px;top:58%;left:10%"></i>
+  <i class="arc" style="width:300px;height:300px;top:18%;left:50%;margin-left:-150px"></i>
+  <div class="mid">
+    <h2><span id="amt">3,000</span>원이<br>적립되었습니다</h2>
+    <div class="sub" id="who"></div>
+  </div>
+  <div style="position:relative;z-index:1"><button id="ok2">확인</button></div>
+</main>
+
+<script>
+var PRODUCTS={
+  "A1001":{name:"샘플 음료 500ml",amount:"3,000"},
+  "A1002":{name:"샘플 과자 대용량",amount:"2,000"},
+  "A1003":{name:"샘플 생수 2L",amount:"1,000"}
+};
+var DEFAULT="A1001", cur=DEFAULT, trash="", photo="", timer=null, busy=false;
+var $=function(id){return document.getElementById(id)};
+var acct=$("acct"), err=$("err");
+var reduce=function(){return window.matchMedia("(prefers-reduced-motion:reduce)").matches};
+
+function each(sel,fn){Array.prototype.forEach.call(document.querySelectorAll(sel),fn)}
+
+function show(id){
+  var to=$(id), from=document.querySelector(".screen.on");
+  if(from===to)return;
+  if(!from){to.classList.add("on");return}
+  if(busy)return; busy=true;
+  from.classList.add("out");
+  setTimeout(function(){from.classList.remove("on","out");to.classList.add("on");busy=false},reduce()?0:220);
+}
+
+function resetAll(){
+  clearTimeout(timer);
+  trash="";photo="";
+  $("shot").classList.remove("has");
+  $("shot").innerHTML='<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>아래 버튼으로 촬영';
+  $("photo-next").disabled=true;
+  $("cam").value="";
+  acct.value="";err.textContent="";
+}
+
+function load(){
+  var h=(location.hash||"").replace("#","").toUpperCase();
+  cur=PRODUCTS[h]?h:DEFAULT;
+  each(".pname",function(e){e.textContent=PRODUCTS[cur].name});
+  each(".pcode",function(e){e.textContent="QR 번호 "+cur});
+  $("amt").textContent=PRODUCTS[cur].amount;
+  resetAll();
+  var on=document.querySelector(".screen.on");
+  if(on&&on.id!=="s-type"){on.classList.remove("on");$("s-type").classList.add("on")}
+}
+
+each(".type",function(b){b.addEventListener("click",function(){
+  trash=b.getAttribute("data-t");
+  each(".ptype",function(e){e.textContent=trash});
+  show("s-photo");
+})});
+
+$("cam").addEventListener("change",function(){
+  var f=this.files&&this.files[0]; if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    photo=r.result;
+    var s=$("shot"); s.classList.add("has"); s.innerHTML="";
+    var im=document.createElement("img"); im.src=photo; im.alt="촬영한 사진"; s.appendChild(im);
+    $("photo-next").disabled=false;
+  };
+  r.readAsDataURL(f);
+});
+
+function startAI(){
+  show("s-ai");
+  var sh=$("aishot");
+  if(photo){$("aiimg").src=photo;sh.style.display="";}else{sh.style.display="none"}
+  $("ring").style.display="";$("scan").style.display="";
+  $("aitext").style.display="";$("aires").style.display="none";
+  timer=setTimeout(function(){
+    $("ring").style.display="none";$("scan").style.display="none";$("aitext").style.display="none";
+    var r=$("aires");r.textContent="✓ "+trash+"(으)로 확인되었어요";r.style.display="";
+    timer=setTimeout(function(){show("s-acct")},1400);
+  },2400);
+}
+$("photo-next").addEventListener("click",startAI);
+
+$("ok1").addEventListener("click",function(){
+  var v=acct.value.replace(/[\s-]/g,"");
+  if(!/^\d{8,16}$/.test(v)){err.textContent="계좌번호를 숫자 8자리 이상으로 입력해 주세요.";acct.focus();return}
+  $("who").textContent="계좌 "+v.slice(0,3)+"****"+v.slice(-2)+"로 적립됩니다";
+  show("s-done");
+});
+acct.addEventListener("keydown",function(e){if(e.key==="Enter")$("ok1").click()});
+$("ok2").addEventListener("click",function(){resetAll();show("s-type")});
+window.addEventListener("hashchange",load);
+load();
+</script>
+</body>
+</html>
